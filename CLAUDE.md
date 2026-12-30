@@ -99,12 +99,13 @@ Switch only through config:
 Run from the repository root. Keep these current.
 
     # first-time setup:      make setup
-    # start database:        make db         (port 5433, also applies migrations)
+    # start database:        make db         (port 5433, also applies migrations and sets the app role's password)
     # run backend:           make backend    (port 8000)
     # run frontend:          make frontend   (port 5173)
-    # run tests:             make test       (needs make db)
+    # run tests:             make test       (needs make db; writes only to customer_care_test)
     # lint and type check:   make check      (also runs the tests)
     # new migration:         cd backend && uv run alembic revision --rev-id 000N -m "what changed"
+    # act as a tenant:       send the X-Dev-Tenant-ID header (only when APP_ENV=local)
     # run evals:             added in session 4
 
 The pre-commit hook runs `make check-fast`, which skips tests marked `db`.

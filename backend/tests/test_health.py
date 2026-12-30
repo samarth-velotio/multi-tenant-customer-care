@@ -3,13 +3,13 @@ from typing import cast
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
-from sqlalchemy import make_url
+from sqlalchemy import Engine, make_url, text
 from sqlalchemy.ext.asyncio import AsyncEngine
 
-from app.config import get_settings
 from app.db.session import build_engine, get_engine
 from app.main import app
 from app.services import health
+from tests.conftest import DatabaseUrls
 
 
 async def get_health(database_url: str) -> Response:
@@ -63,17 +63,46 @@ async def test_health_does_not_wait_for_a_frozen_database(
 
 
 @pytest.mark.db
-async def test_health_ok_with_migrated_database() -> None:
-    response = await get_health(get_settings().database_url.get_secret_value())
+async def test_health_ok_with_migrated_database(database: DatabaseUrls) -> None:
+    response = await get_health(database.app)
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "ok"}
 
 
 @pytest.mark.db
-async def test_health_reports_missing_vector_extension() -> None:
+async def test_health_reports_a_role_that_bypasses_row_level_security(
+    database: DatabaseUrls,
+) -> None:
+    response = await get_health(database.owner)
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "error", "database": "unsafe_role"}
+
+
+@pytest.mark.db
+async def test_health_reports_a_role_that_owns_a_table(
+    database: DatabaseUrls, owner_engine: Engine
+) -> None:
+    with owner_engine.begin() as owner:
+        owner.execute(text("ALTER TABLE messages OWNER TO customer_care_app"))
+    try:
+        response = await get_health(database.app)
+    finally:
+        with owner_engine.begin() as owner:
+            owner.execute(text("ALTER TABLE messages OWNER TO CURRENT_USER"))
+            owner.execute(
+                text("GRANT SELECT, INSERT, UPDATE, DELETE ON messages TO customer_care_app")
+            )
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "error", "database": "unsafe_role"}
+
+
+@pytest.mark.db
+async def test_health_reports_missing_vector_extension(database: DatabaseUrls) -> None:
     # The server's default "postgres" database never gets our migrations.
-    url = make_url(get_settings().database_url.get_secret_value()).set(database="postgres")
+    url = make_url(database.app).set(database="postgres")
 
     response = await get_health(url.render_as_string(hide_password=False))
 
