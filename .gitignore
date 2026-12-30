@@ -224,3 +224,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Frontend
+node_modules/
+# Undo the Python lib/ rule above for frontend source folders.
+!frontend/**/lib/
+
+# Env files for any environment. Only the example is committed.
+.env.*
+!.env.example
