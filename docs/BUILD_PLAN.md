@@ -39,7 +39,7 @@ A session is one unit of work, not a fixed number of hours. Split it if it gets 
 
 ## Part A: Foundation
 
-- [ ] **1. Skeleton.** Repo layout, FastAPI health check, React app, Postgres with
+- [x] **1. Skeleton.** Repo layout, FastAPI health check, React app, Postgres with
   pgvector, config, lint, tests, and hooks that run them.
   *Done when:* one documented command each starts the backend, frontend and database.
 
