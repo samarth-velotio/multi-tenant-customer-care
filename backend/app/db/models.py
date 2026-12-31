@@ -94,7 +94,7 @@ class Ticket(TenantOwned):
 
 
 class Usage(TenantOwned):
-    """One row per model call. Never holds message text."""
+    """One row per attempt to call a model. Never holds message text."""
 
     __tablename__ = "usage"
 
@@ -105,5 +105,7 @@ class Usage(TenantOwned):
     input_tokens: Mapped[int]
     output_tokens: Mapped[int]
     latency_ms: Mapped[int]
+    # The chunks that were sent, and those left out because the prompt was too long.
     chunk_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
+    dropped_chunk_ids: Mapped[list[UUID]] = mapped_column(ARRAY(Uuid), server_default="{}")
     result: Mapped[str]

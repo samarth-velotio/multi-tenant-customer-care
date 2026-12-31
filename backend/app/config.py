@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
@@ -12,7 +12,10 @@ class EnvSettings(BaseSettings):
     """Values come from the environment, then from .env at the repository root."""
 
     # hide_input_in_errors keeps secrets out of validation errors.
-    model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True)
+    # env_ignore_empty treats a blank value as not set.
+    model_config = SettingsConfigDict(
+        env_file=ENV_FILE, extra="ignore", hide_input_in_errors=True, env_ignore_empty=True
+    )
 
 
 class MigrationSettings(EnvSettings):
@@ -35,6 +38,15 @@ class Settings(DatabaseSettings):
     reply_model: str
     embedding_model: str
     embedding_dimensions: int = 1024
+
+    # Prompt and reply together. Ollama must be started with at least this much.
+    llm_context_tokens: int = Field(default=8192, gt=0)
+    llm_max_output_tokens: int = Field(default=1024, gt=0)
+    llm_timeout_seconds: float = Field(default=30, gt=0)
+    # Not every model accepts these, so they are sent only when set.
+    llm_temperature: float | None = Field(default=None, ge=0, le=0.2)
+    router_reasoning_effort: str | None = None
+    reply_reasoning_effort: str | None = None
 
 
 @lru_cache

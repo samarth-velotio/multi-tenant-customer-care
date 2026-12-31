@@ -1,6 +1,6 @@
 MAKEFLAGS += --no-print-directory
 
-.PHONY: setup db backend frontend test check check-fast lint-backend lint-frontend \
+.PHONY: setup db ollama smoke backend frontend test check check-fast lint-backend lint-frontend \
 	types-backend types-frontend test-backend test-backend-fast test-frontend
 
 # Install everything, create .env and turn on the git hook. Run once after cloning.
@@ -14,6 +14,14 @@ setup:
 db:
 	docker compose up -d --wait
 	cd backend && uv run alembic upgrade head && uv run python -m app.db.set_app_password
+
+# Start Ollama with room for a whole prompt and reply. Its default is too small.
+ollama:
+	OLLAMA_CONTEXT_LENGTH=8192 ollama serve
+
+# Check the model provider in .env with real calls. On OpenAI this costs money.
+smoke:
+	cd backend && uv run python -m app.llm.smoke
 
 backend:
 	cd backend && uv run uvicorn app.main:app --reload --reload-dir app --port 8000
