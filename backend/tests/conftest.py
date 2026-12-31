@@ -27,6 +27,13 @@ TEST_DATABASE = "customer_care_test"
 ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
 
 
+@pytest.fixture(autouse=True)
+def no_real_models(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test that forgets the fake model client cannot reach Ollama or OpenAI."""
+    monkeypatch.setenv("LLM_BASE_URL", "http://models.invalid/v1")
+    monkeypatch.setenv("LLM_API_KEY", "not-a-key")
+
+
 @dataclass(frozen=True)
 class DatabaseUrls:
     app: str  # The restricted role the app uses.

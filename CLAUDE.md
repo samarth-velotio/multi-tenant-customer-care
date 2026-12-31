@@ -69,6 +69,8 @@ Switch only through config:
 
     LLM_BASE_URL, LLM_API_KEY, ROUTER_MODEL, REPLY_MODEL, EMBEDDING_MODEL
     EMBEDDING_DIMENSIONS=1024
+    LLM_CONTEXT_TOKENS, LLM_MAX_OUTPUT_TOKENS, LLM_TIMEOUT_SECONDS
+    LLM_TEMPERATURE, ROUTER_REASONING_EFFORT, REPLY_REASONING_EFFORT   (blank = not sent)
 
 - Never hardcode a model name outside config.
 - Request 1024 dimensions explicitly and check the length of what comes back.
@@ -76,6 +78,9 @@ Switch only through config:
   Changing the model means re-embedding everything.
 - Record tokens, model and tenant for every call.
 - Validate structured output with Pydantic. Retry once, then escalate.
+- `ModelCallFailed` means escalate. Commit a new conversation before its first model call,
+  because usage rows refer to it.
+- Tests use `FakeModels` from `backend/tests/fake_models.py`.
 
 ## Testing
 
@@ -100,6 +105,8 @@ Run from the repository root. Keep these current.
 
     # first-time setup:      make setup
     # start database:        make db         (port 5433, also applies migrations and sets the app role's password)
+    # start Ollama:          make ollama     (port 11434, 8,192-token context; quit any other Ollama first)
+    # check the models:      make smoke      (needs make db; real calls, so on OpenAI it costs money)
     # run backend:           make backend    (port 8000)
     # run frontend:          make frontend   (port 5173)
     # run tests:             make test       (needs make db; writes only to customer_care_test)
