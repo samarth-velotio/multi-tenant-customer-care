@@ -10,10 +10,10 @@ setup:
 	@test -f .env || cp .env.example .env
 	git config core.hooksPath .githooks
 
-# Start Postgres and apply migrations.
+# Start Postgres, apply migrations and let the app's role log in.
 db:
 	docker compose up -d --wait
-	cd backend && uv run alembic upgrade head
+	cd backend && uv run alembic upgrade head && uv run python -m app.db.set_app_password
 
 backend:
 	cd backend && uv run uvicorn app.main:app --reload --reload-dir app --port 8000

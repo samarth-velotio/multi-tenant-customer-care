@@ -10,3 +10,7 @@ You need Docker, [uv](https://docs.astral.sh/uv/) and Node 24.
     make backend    # http://localhost:8000/api/health
     make frontend   # http://localhost:5173
     make check      # lint, types and tests
+
+If your `.env` is older than `.env.example`, copy the missing values across before `make db`.
+The app connects as a restricted database role, and only migrations and tests use the owner's.
+Locally, choose a tenant by sending its ID in the `X-Dev-Tenant-ID` header.
